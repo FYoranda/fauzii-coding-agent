@@ -1,4 +1,10 @@
+![Fauzii Coding Agent](assets/banner.svg)
+
 # Fauzii Coding Agent
+
+[![tests](https://github.com/FYoranda/fauzii-coding-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/FYoranda/fauzii-coding-agent/actions/workflows/tests.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 A small open-source coding agent I build and run for my daily coding and
 security research workflows. Pure Python, no dependencies, works against any
@@ -19,6 +25,13 @@ python3 -m fauzii_agent.cli --provider malibu "add tests for the parser" --works
 ```
 
 Python 3.10+. No packages to install.
+
+Try it offline first, no API key needed:
+
+```bash
+python3 examples/demo.py
+# Verified: wrote hello.py and ran it, output was 'hello from fauzii' with exit=0.
+```
 
 ## Highlights
 
@@ -92,6 +105,7 @@ python3 -m fauzii_agent.cli "your task"
 - [Providers](docs/providers.md) — presets, fallback, custom endpoints
 - [Audit gate](docs/audit-gate.md) — the pre-submission report gate
 - [Examples](examples/README.md) — commands and example skills
+- [Roadmap](docs/roadmap.md)
 - [Changelog](CHANGELOG.md)
 
 ## Project layout

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1020"/>
+      <stop offset="1" stop-color="#123a4a"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="320" fill="url(#bg)"/>
+  <text x="64" y="128" font-family="monospace" font-size="72" font-weight="bold" fill="#ffffff">Fauzii Coding Agent</text>
+  <text x="64" y="188" font-family="monospace" font-size="30" fill="#9fd8e8">Pure Python · OpenAI-compatible · workspace-confined tools</text>
+  <text x="64" y="240" font-family="monospace" font-size="26" fill="#ffd479">$ fauzii --provider malibu "fix the failing test"</text>
+</svg>
