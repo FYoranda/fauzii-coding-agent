@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fauzii-coding-agent"
+version = "0.1.0"
+description = "Small open-source coding agent for daily coding and security research workflows. Pure Python, OpenAI-compatible."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+keywords = ["coding-agent", "ai", "cli", "llm", "devtools", "python"]
+dependencies = []
+
+[project.scripts]
+fauzii = "fauzii_agent.cli:main"
+
+[tool.setuptools]
+packages = ["fauzii_agent"]

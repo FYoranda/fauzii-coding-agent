@@ -7,9 +7,11 @@ codebase, make the smallest change, run the tests, report what was verified.
 from __future__ import annotations
 
 import json
-import os
-import urllib.request
+from pathlib import Path
 
+from .client import ChatClient
+from .config import Config
+from .session import Transcript
 from .tools import TOOL_SCHEMAS, Workspace, dispatch
 
 SYSTEM_PROMPT = """You are Fauzii, a coding agent working inside one workspace.
@@ -17,6 +19,7 @@ SYSTEM_PROMPT = """You are Fauzii, a coding agent working inside one workspace.
 Rules:
 - Read the relevant code before changing anything. Never guess an API.
 - Make the smallest change that solves the task. No unrelated refactors.
+- Prefer patch_file with a unique exact block over rewriting whole files.
 - After editing, run the project's tests or a focused check and report the
   real output. Never claim something works without running it.
 - If a check fails, read the full error, fix the root cause, and re-run.
@@ -31,42 +34,33 @@ Rules:
 
 
 class Agent:
-    def __init__(self, workspace: Workspace, base_url: str | None = None,
-                 api_key: str | None = None, model: str | None = None,
-                 max_steps: int = 40):
+    def __init__(self, workspace: Workspace, config: Config | None = None,
+                 client=None, transcript_dir: str | Path | None = None,
+                 skills: list | None = None, **overrides):
         self.ws = workspace
-        self.base_url = (base_url or os.environ.get("FAUZII_BASE_URL", "https://api.openai.com/v1")).rstrip("/")
-        self.api_key = api_key or os.environ.get("FAUZII_API_KEY", "")
-        self.model = model or os.environ.get("FAUZII_MODEL", "deepseek/deepseek-v4.1-flash-1214")
-        self.max_steps = max_steps
-
-    def _chat(self, messages: list[dict]) -> dict:
-        body = json.dumps({
-            "model": self.model,
-            "messages": messages,
-            "tools": TOOL_SCHEMAS,
-            "temperature": 0.2,
-        }).encode()
-        req = urllib.request.Request(
-            f"{self.base_url}/chat/completions", data=body,
-            headers={"Content-Type": "application/json",
-                     "Authorization": f"Bearer {self.api_key}"},
-        )
-        with urllib.request.urlopen(req, timeout=300) as resp:
-            return json.loads(resp.read().decode())
+        self.config = config or Config.load(**overrides)
+        self.client = client or ChatClient(self.config)
+        self.transcript_dir = transcript_dir
+        self.skills = skills or []
 
     def run(self, task: str) -> str:
+        transcript = Transcript(self.transcript_dir, task) if self.transcript_dir else None
+        from .skills import skills_prompt
+
         messages: list[dict] = [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": SYSTEM_PROMPT + skills_prompt(self.skills)},
             {"role": "user", "content": task},
         ]
-        for _ in range(self.max_steps):
-            data = self._chat(messages)
+        for _ in range(self.config.max_steps):
+            data = self.client.chat(messages, tools=TOOL_SCHEMAS)
             msg = data["choices"][0]["message"]
             messages.append(msg)
             tool_calls = msg.get("tool_calls") or []
             if not tool_calls:
-                return msg.get("content") or ""
+                final = msg.get("content") or ""
+                if transcript:
+                    transcript.final(final)
+                return final
             for call in tool_calls:
                 fn = call["function"]
                 try:
@@ -74,6 +68,8 @@ class Agent:
                 except json.JSONDecodeError:
                     args = {}
                 result = dispatch(self.ws, fn["name"], args)
+                if transcript:
+                    transcript.tool_call(fn["name"], args, result)
                 messages.append({
                     "role": "tool",
                     "tool_call_id": call["id"],

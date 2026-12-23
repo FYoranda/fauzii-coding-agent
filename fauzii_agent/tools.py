@@ -79,6 +79,24 @@ class Workspace:
                         return hits
         return hits
 
+    def patch_file(self, rel: str, old: str, new: str) -> str:
+        """Replace one unique block. Zero or multiple matches fail loudly."""
+        import difflib
+
+        text = self.read_file(rel)
+        count = text.count(old)
+        if count == 0:
+            raise ToolError(f"patch target not found in {rel}")
+        if count > 1:
+            raise ToolError(f"patch target occurs {count} times in {rel}; add more context")
+        updated = text.replace(old, new, 1)
+        self.write_file(rel, updated)
+        diff = "".join(difflib.unified_diff(
+            text.splitlines(keepends=True), updated.splitlines(keepends=True),
+            fromfile=rel, tofile=rel,
+        ))
+        return diff[:8000] or f"patched {rel}"
+
     def run_command(self, argv: list[str], timeout: int = 120) -> str:
         if not argv:
             raise ToolError("empty command")
@@ -118,6 +136,11 @@ TOOL_SCHEMAS = [
         "parameters": {"type": "object", "required": ["pattern"], "properties": {
             "pattern": {"type": "string"}, "path": {"type": "string", "default": "."}}}}},
     {"type": "function", "function": {
+        "name": "patch_file",
+        "description": "Replace one unique exact block in a file. Fails if the block is missing or ambiguous.",
+        "parameters": {"type": "object", "required": ["path", "old", "new"], "properties": {
+            "path": {"type": "string"}, "old": {"type": "string"}, "new": {"type": "string"}}}}},
+    {"type": "function", "function": {
         "name": "run_command",
         "description": "Run an allowlisted command (tests, git status, grep) without a shell.",
         "parameters": {"type": "object", "required": ["argv"], "properties": {
@@ -135,6 +158,8 @@ def dispatch(ws: Workspace, name: str, args: dict) -> str:
             return ws.write_file(args["path"], args["content"])
         if name == "search":
             return "\n".join(ws.search(args["pattern"], args.get("path", "."))) or "(no hits)"
+        if name == "patch_file":
+            return ws.patch_file(args["path"], args["old"], args["new"])
         if name == "run_command":
             return ws.run_command(list(args["argv"]))
         return f"unknown tool: {name}"
