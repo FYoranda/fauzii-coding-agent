@@ -36,12 +36,15 @@ Rules:
 class Agent:
     def __init__(self, workspace: Workspace, config: Config | None = None,
                  client=None, transcript_dir: str | Path | None = None,
-                 skills: list | None = None, **overrides):
+                 skills: list | None = None, approval=None,
+                 history: list[dict] | None = None, **overrides):
         self.ws = workspace
         self.config = config or Config.load(**overrides)
         self.client = client or ChatClient(self.config)
         self.transcript_dir = transcript_dir
         self.skills = skills or []
+        self.approval = approval
+        self.history = history or []
 
     def run(self, task: str) -> str:
         transcript = Transcript(self.transcript_dir, task) if self.transcript_dir else None
@@ -49,10 +52,17 @@ class Agent:
 
         messages: list[dict] = [
             {"role": "system", "content": SYSTEM_PROMPT + skills_prompt(self.skills)},
+            *self.history,
             {"role": "user", "content": task},
         ]
+        from .compaction import compact
+
         for _ in range(self.config.max_steps):
-            data = self.client.chat(messages, tools=TOOL_SCHEMAS)
+            messages = compact(messages)
+            if hasattr(self.client, "stream"):
+                data = self.client.stream(messages, tools=TOOL_SCHEMAS)
+            else:
+                data = self.client.chat(messages, tools=TOOL_SCHEMAS)
             msg = data["choices"][0]["message"]
             messages.append(msg)
             tool_calls = msg.get("tool_calls") or []
@@ -67,7 +77,10 @@ class Agent:
                     args = json.loads(fn.get("arguments") or "{}")
                 except json.JSONDecodeError:
                     args = {}
-                result = dispatch(self.ws, fn["name"], args)
+                if self.approval is not None and not self.approval.check(fn["name"], args):
+                    result = f"denied by approval gate: {fn['name']} was not run"
+                else:
+                    result = dispatch(self.ws, fn["name"], args)
                 if transcript:
                     transcript.tool_call(fn["name"], args, result)
                 messages.append({

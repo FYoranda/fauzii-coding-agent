@@ -48,6 +48,7 @@ python3 examples/demo.py
   provider in order. Bad requests stop immediately.
 - **Skills.** Markdown `SKILL.md` folders loaded into the system prompt —
   instructions only, never code. Examples in `examples/skills/`.
+- **Streaming, resume, approval.** `--stream` token-by-token output, `--resume` continues from a saved transcript, `--approve` asks before write/command tools run, and long histories are compacted automatically.
 - **Auditable runs.** Optional redacted JSONL transcripts record every tool
   call and result; key-shaped strings are scrubbed before writing.
 - **A strict report-audit gate** for security research
@@ -122,6 +123,10 @@ fauzii_agent/
   skills.py      markdown skills loader
   todo.py        .fauzii/todo.md task list
   gittools.py    read-only git helpers
+  streaming.py   SSE streaming and tool-call assembly
+  approval.py    per-tool approval gate
+  resume.py      session resume from transcripts
+  compaction.py  context compaction for long sessions
   cli.py         command line entry point
 docs/            architecture, providers, audit gate
 examples/        usage examples and example skills

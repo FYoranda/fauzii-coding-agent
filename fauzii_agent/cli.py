@@ -31,6 +31,12 @@ def main(argv: list[str] | None = None) -> int:
                         help="directory of skill folders (each with SKILL.md)")
     parser.add_argument("--interactive", action="store_true",
                         help="read tasks from stdin, one per line, until EOF or 'exit'")
+    parser.add_argument("--stream", action="store_true",
+                        help="stream the model response token by token")
+    parser.add_argument("--approve", action="store_true",
+                        help="ask before write and command tools run")
+    parser.add_argument("--resume", default=None,
+                        help="resume from a saved transcript JSONL file")
     args = parser.parse_args(argv)
 
     import os
@@ -56,10 +62,19 @@ def main(argv: list[str] | None = None) -> int:
     if args.fallback:
         names = [n.strip() for n in args.fallback.split(",") if n.strip()]
         client = FallbackClient([ChatClient(config_for(n, os.environ)) for n in names])
+    elif args.stream:
+        from .streaming import StreamingClient
+
+        client = StreamingClient(config)
+
+    from .approval import ApprovalGate
+    from .resume import load_transcript
 
     agent = Agent(Workspace(args.workspace), config=config, client=client,
                   transcript_dir=Path(args.transcript_dir) if args.transcript_dir else None,
-                  skills=load_skills(args.skills_dir) if args.skills_dir else [])
+                  skills=load_skills(args.skills_dir) if args.skills_dir else [],
+                  approval=ApprovalGate(enabled=True) if args.approve else None,
+                  history=load_transcript(args.resume) if args.resume else None)
     if args.interactive:
         for line in sys.stdin:
             task = line.strip()

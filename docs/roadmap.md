@@ -11,10 +11,10 @@
 
 ## Next
 
-- [ ] Streaming responses in the CLI
-- [ ] Session resume from a saved transcript
-- [ ] Per-tool approval mode for write and command tools
-- [ ] Context compaction for long sessions
+- [x] Streaming responses in the CLI (`--stream`)
+- [x] Session resume from a saved transcript (`--resume`)
+- [x] Per-tool approval mode for write and command tools (`--approve`)
+- [x] Context compaction for long sessions
 - [ ] More provider presets from real usage
 
 ## Later
